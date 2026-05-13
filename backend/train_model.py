@@ -58,7 +58,7 @@ def main():
 
     # select the algorithm
     if ALGORITHM == "logistic":
-        clf = LogisticRegression()
+        clf = LogisticRegression(max_iter=1000)
     elif ALGORITHM == "random_forest":
         clf = RandomForestClassifier()
     elif ALGORITHM == "svm":
