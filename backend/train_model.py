@@ -1,26 +1,32 @@
-# Import necessary libraries
 import pandas as pd
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import LabelEncoder
-from sklearn.metrics import classification_report, accuracy_score
+from sklearn.metrics import mean_squared_error, mean_absolute_error,  median_absolute_error, r2_score
 
-# Example classifiers from scikit-learn
-from sklearn.linear_model import LogisticRegression
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.svm import SVC
+from sklearn.linear_model import LinearRegression
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.svm import SVR
 
 import sys
+import os
+
+import matplotlib.pyplot as plt
+
+from sklearn.tree import export_graphviz
+import graphviz
 
 # script parameters
-DATASET_PATH = "datasets/SP1.csv"                    # the name of the dataset to use
-TARGET_COLUMN = "FTR"                       # name of the column to predict
-INCLUDED_COLUMNS = []                       # names of the columns included in the training, empty to include everything
-EXCLUDED_COLUMNS = ["Div", "Date", "Time"]  # names of the columns excluded in the training, empty to exclude nothing
-ALGORITHM = "logistic"                      # choose and algorithm (for now from these ones): "logistic", "random_forest", "svm"
-TEST_SIZE = 0.30                            # fraction of the entries to be used as a test dataset
-SPLIT_SEED = 42                             # fixed seed to always split the entries the same way
+DATASET_PATH = os.path.dirname(__file__) + "/../datasets/dados.csv" # the name of the dataset to use
+TARGET_COLUMN = "dinheiro_rendido"                                  # name of the column to predict
+INCLUDED_COLUMNS = []                                               # names of the columns included in the training, empty to include everything
+EXCLUDED_COLUMNS = []                                               # names of the columns excluded in the training, empty to exclude nothing
+ALGORITHM = "svr"                                                   # choose and algorithm (for now from these ones): "linear", "forest", "svr", "decision"
+TEST_SIZE = 0.30                                                    # fraction of the entries to be used as a test dataset
+SPLIT_SEED = 42                                                     # fixed seed to always split the entries the same way
+VISUALIZE = False                                                   # enables/disables visualization
 
-# change this if needed to load the data
+# loads the dataset from a CSV and selects the features to use according to the script parameters, returns the list of the features, the values of the feature entries themselves, and the list of the values of the feature to predict
 def load_data():
     # load the data
     loaded_data = pd.read_csv(DATASET_PATH)
@@ -39,6 +45,7 @@ def load_data():
 
     return features, X, y
 
+# parses the command line arguments, returns a list where each entry is an argument
 def parseArgs():
     if len(sys.argv) < 2:
         raise Exception("Wrong usage, do: python train_model.py (test or probe <entry>)")
@@ -60,6 +67,64 @@ def parseArgs():
     
     return res
 
+# returns an instance of the chosen algorithm
+def getAlgorithm():
+    if ALGORITHM == "linear":
+        clf = LinearRegression()
+    elif ALGORITHM == "forest":
+        clf = RandomForestRegressor()
+    elif ALGORITHM == "svr":
+        clf = SVR()
+    elif ALGORITHM == "decision":
+        clf = DecisionTreeRegressor()
+    else:
+        raise ValueError("Unknown algorithm.")
+    
+    return clf
+
+# visualizes the decision process if possible, for some it displays a plot on a new window, for others is saves an image with the decision tree
+def visualize(clf, X):
+    if ALGORITHM == "linear":
+        plt.barh(X.columns, clf.coef_)
+        plt.xlabel("Coefficient Value")
+        plt.show()
+    elif ALGORITHM == "forest":
+        # Plot a single tree from the forest
+        TREE_NUM = 0
+        tree = clf.estimators_[TREE_NUM]
+        print(len(clf.estimators_))
+
+        dot = export_graphviz(
+            tree,
+            out_file=None,
+            feature_names=X.columns,
+            filled=True,
+            rounded=True,
+            special_characters=True
+        )
+        graphviz.Source(dot).render("tree", format="svg", cleanup=True) # save it on an svg
+
+        # plot feature importances
+        importances = clf.feature_importances_
+        plt.barh(X.columns, importances)
+        plt.xlabel("Feature importance")
+        plt.show()
+    elif ALGORITHM == "svr":
+        # no visualization
+        pass
+    elif ALGORITHM == "decision":
+        dot = export_graphviz(
+            clf,
+            out_file=None,
+            feature_names=X.columns,
+            filled=True,
+            rounded=True,
+            special_characters=True
+        )
+        graphviz.Source(dot).render("tree", format="svg", cleanup=True) # save it on an svg
+        #plt.figure(figsize=(12,6))
+        #plot_tree(clf, feature_names=X.columns, filled=True)
+        #plt.show()
 
 def main():
     args = parseArgs()
@@ -81,7 +146,7 @@ def main():
     # Encode these columns (using one-hot encoding, which is safe and simple)
     X = pd.get_dummies(X, columns=categorical_cols)
 
-    # split data
+    # split data, for the probe mode just use everything for training
     if mode == "test":
         X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=TEST_SIZE, random_state=SPLIT_SEED)
     else:
@@ -89,70 +154,54 @@ def main():
         y_train = y
 
     # select the algorithm
-    if ALGORITHM == "logistic":
-        clf = LogisticRegression(max_iter=1000)
-    elif ALGORITHM == "random_forest":
-        clf = RandomForestClassifier()
-    elif ALGORITHM == "svm":
-        clf = SVC()
-    else:
-        raise ValueError("Unknown algorithm.")
+    clf = getAlgorithm()
 
     # train it
     clf.fit(X_train, y_train)
 
     if mode == "test":
-        # test it
         y_pred = clf.predict(X_test)
 
-        if label_encoder is not None:
-            # convert predictions and true labels back to the original categories if needed
-            y_pred_labels = label_encoder.inverse_transform(y_pred)
-            y_test_labels = label_encoder.inverse_transform(y_test)
-        else:
-            y_pred_labels = y_pred
-            y_test_labels = y_test
+        #print("Predicted revenue values:", y_pred)
+        #print("Actual revenue values:   ", y_test.values)
 
-        print("Accuracy:", accuracy_score(y_test_labels, y_pred_labels))
-        print("Predicted labels:", y_pred_labels)
-        print("Actual labels:   ", y_test_labels.values)
-        print("Classification Report:\n", classification_report(y_test_labels, y_pred_labels, zero_division=0))
+        # print regression metrics
+        # MAE is the average of the absolute differences between the predicted values and the true values in the used units, the lower the better (for example MAE = 0.5 means that on average the predictions are 0.5 euros away from the truth)
+        # MSE is the same as above but squares the differences, penalizes larger errors much more, its units are euros^2 (not sure how useful this one will be)
+        # MAE is the average of the absolute differences between the predicted values and the true values in the used units, similar to the mean error but way less sensitive to outliers
+        # R^2 is the coefficient of determination, the closer it is to 1 the more perfect the model predictions are, if 0 then the model is not better than always predicting the mean of the y values, if <0 then the model is worse than always predicting the mean (basically useless)
+        print("Mean Absolute Error (closer to 0 is good):", mean_absolute_error(y_test, y_pred), "€")
+        print("Mean Squared Error (closer to 0 is good):", mean_squared_error(y_test, y_pred), "€")
+        print("Median Absolute Error (closer to 0 is good):", median_absolute_error(y_test, y_pred), "€")
+        print("R^2 Score (closer to 1 is good):", r2_score(y_test, y_pred))
+
     elif mode == "probe":
-        # Get the raw feature names from training (before encoding)
-        if len(INCLUDED_COLUMNS) != 0:
-            X_raw_columns = [feature for feature in features if feature in INCLUDED_COLUMNS]
-        if len(EXCLUDED_COLUMNS) != 0:
-            X_raw_columns = [feature for feature in features if feature not in EXCLUDED_COLUMNS]
+        X_raw_columns = features
 
-        # Check that probe entry matches original features
+        # get the raw feature names from training (before encoding)
+        if len(INCLUDED_COLUMNS) != 0:
+            X_raw_columns = [feature for feature in X_raw_columns if feature in INCLUDED_COLUMNS]
+        if len(EXCLUDED_COLUMNS) != 0:
+            X_raw_columns = [feature for feature in X_raw_columns if feature not in EXCLUDED_COLUMNS]
+
+        # check that probe entry matches original features
         if len(entry) != len(X_raw_columns):
             raise Exception(f"Probe entry length {len(entry)} doesn't match required raw features {len(X_raw_columns)}")
-
-        # Build DataFrame as a new row, with real column names
+    
+        # get the dataframe and convert every entry into the correct datatype
         probe_df = pd.DataFrame([entry], columns=X_raw_columns)
+        for col in probe_df.columns:
+            probe_df[col] = probe_df[col].astype(X[col].dtype)
 
-        # Apply get_dummies, just like the training data
         probe_encoded = pd.get_dummies(probe_df)
-        # Align columns to training data (X)
         probe_encoded = probe_encoded.reindex(columns=X.columns, fill_value=0)
 
-        # Predict
-        predicted_class = clf.predict(probe_encoded)[0]
-        probabilities = clf.predict_proba(probe_encoded)[0]
-        if label_encoder is not None:
-            predicted_label = label_encoder.inverse_transform([predicted_class])[0]
-            print("Predicted label:", predicted_label)
-            for class_code, prob in zip(clf.classes_, probabilities):
-                class_label = label_encoder.inverse_transform([class_code])[0]
-                print(f"Class {class_label}: {prob:.4f}")
-        else:
-            print("Predicted value:", predicted_class)
-            for class_name, prob in zip(clf.classes_, probabilities):
-                print(f"Class {class_name}: {prob:.4f}")
+        predicted_value = clf.predict(probe_encoded)[0]
+        print("Predicted value for probe entry:", predicted_value, "€")
 
-        confidence = probabilities.max()
-        print(f"Confidence: {confidence:.4f}")
-
+    # if possible, visualize the process of the decision
+    if VISUALIZE:
+        visualize(clf, X)
 
 
 if __name__ == '__main__':
