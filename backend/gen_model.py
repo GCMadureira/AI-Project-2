@@ -4,8 +4,8 @@ import pandas as pd
 import os
 
 def gerar_dataset_hamburguers(n_amostras=1000):
-    ingredientes = ['alface', 'tomate', 'queijo', 'fiambre', 'bacon', 'cebola', 'pickles', 'ketchup']
-    data = np.random.randint(0, 6, size=(n_amostras, len(ingredientes)))
+    ingredientes = ['alface', 'tomate', 'queijo', 'fiambre', 'bacon', 'cebola', 'pickles', 'ketchup', 'mustard']
+    data = np.random.randint(0, 10, size=(n_amostras, len(ingredientes)))
     df = pd.DataFrame(data, columns=ingredientes)
 
     pesos = {
@@ -16,11 +16,12 @@ def gerar_dataset_hamburguers(n_amostras=1000):
         'bacon': 2.5,
         'cebola': 0.3,
         'pickles': -1.5,
-        'ketchup': 0.2
+        'ketchup': 0.2,
+        'mustard': 0.4
     }
 
     lucro = sum(df[ing] * pesos[ing] for ing in ingredientes)
-    ruido = np.random.normal(0, 1, n_amostras)
+    ruido = np.random.normal(-2, 2, n_amostras)
     
     df['dinheiro_rendido'] = 5.0 + lucro + ruido
     df['dinheiro_rendido'] = df['dinheiro_rendido']
