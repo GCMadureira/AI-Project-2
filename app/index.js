@@ -1,0 +1,287 @@
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet, 
+         FlatList, ActivityIndicator, KeyboardAvoidingView, Platform
+} from 'react-native';
+
+export default function App() {
+  // Estado para guardar as strings (os ingredientes do hambúrguer)
+  const [ingredients, setIngredients] = useState([]);
+  const [newIngredient, setNewIngredient] = useState('');
+  const [loading, setLoading] = useState(false); // Isto é usado para fazer loading no CSS
+  const [algoritmo, setAlgoritmo] = useState(1);
+
+  // Função para adicionar a string à lista
+  const handleAddIngredient = () => {
+    if (newIngredient.trim().length > 0) {
+      setIngredients([...ingredients, [newIngredient.trim(),1]]);
+      setNewIngredient('');
+    }
+  };
+
+  const handleQuantityUpdate = (index, step) => {
+    const remaining_thingies = ingredients.filter((_,i) => i !== index);
+    setIngredients([...remaining_thingies, [ingredients[index][0], Math.max(ingredients[index][1] + step,1)]]);
+  }
+
+  // Função para remover uma string
+  const handleRemoveIngredient = (index) => {
+    const updatedIngredients = ingredients.filter((_, i) => i !== index);
+    setIngredients(updatedIngredients);
+  };
+
+  // Simula o pedido ao teu backend em Python
+  const handleCalculateProbability = () => {
+    if (ingredients.length === 0) return;
+    // Meter aqui chamada ao backend em python whatever happens, é aqui.  
+  };
+
+  return (
+    <KeyboardAvoidingView 
+      style={styles.container} 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      {/* HEADER COM IMAGEM DO MCDONALDS */}
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Mc</Text>
+        <Image
+          style={styles.MiddleImage}
+          source={require('../assets/images/WacDonaredu.png')}
+        />
+        <Text style={styles.headerTitle}>Predictor</Text>
+      </View>
+
+      {/* IMAGEM ILUSTRATIVA DO HAMBÚRGUER */}
+      <Image 
+        source={require('../assets/images/hamburgar.jpg')} 
+        style={styles.burgerImage} 
+      />
+
+      {/* SISTEMA DE ADICIONAR STRINGS */}
+      <View style={styles.inputContainer}>
+        <TextInput
+          style={styles.input}
+          placeholder="Ex: Queijo Cheddar, Bacon, Pickles..."
+          value={newIngredient}
+          onChangeText={setNewIngredient}
+          placeholderTextColor="#999"
+        />
+        <TouchableOpacity style={styles.addButton} onPress={handleAddIngredient}>
+          <Text style={styles.addButtonText}>Adicionar Ingrediente</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* LISTA DE INGREDIENTES */}
+      <View style={styles.listContainer}>
+        <Text style={styles.listTitle}>Ingredientes:</Text>
+        <FlatList
+          data={ingredients}
+          keyExtractor={(item, index) => index.toString()}
+          renderItem={({ item, index }) => (
+            <View style={styles.ingredientItem}>
+              <View>
+                <Text style={styles.ingredientText}>{item[0]} - {item[1]}</Text>
+              </View>
+              <View style={{flexDirection : 'row', gap : 10}}>
+                <TouchableOpacity onPress={() => handleRemoveIngredient(index)}>
+                  <Text style={styles.removeText}>x</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => handleQuantityUpdate(index, 1)}>
+                  <Text style={styles.removeText}>+</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => handleQuantityUpdate(index, -1)}>
+                  <Text style={styles.removeText}>-</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
+          ListEmptyComponent={<Text style={styles.emptyText}>Começa a adicionar ingredientes!</Text>}
+        />
+      </View>
+
+      {/* ÁREA DO MODELO PREDITIVO DE IA */}
+      <View style={styles.aiContainer}>
+        {loading ? (
+          <ActivityIndicator size="large" color="#DA291C" />
+        ) : ( // Adicionar aqui coisas?
+          <>
+            <TouchableOpacity
+              style={[algoritmo === 1 && styles.algorithm_slider]}
+              onPress={() => setAlgoritmo(1)}
+            >
+                <Text>Regressão Linear</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[algoritmo === 2 && styles.algorithm_slider]}
+              onPress={() => setAlgoritmo(2)}
+            >
+                <Text>Random Forest</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[algoritmo === 3 && styles.algorithm_slider]}
+              onPress={() => setAlgoritmo(3)}
+            >
+                <Text>SVM</Text>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.predictButton} 
+              onPress={handleCalculateProbability}
+            >
+              <Text style={styles.predictButtonText}>Calcular Revenue Esperada</Text>
+            </TouchableOpacity>
+          </>
+        )}
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F9F9F9',
+  },
+  header: {
+    backgroundColor: '#DA291C', 
+    paddingTop: 20,
+    paddingBottom: 20,
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    gap: 20,
+  },
+  MiddleImage : {
+    width : 60,
+    height: 60,
+    resizeMode : 'contain',
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    marginRight: 10,
+  },
+  headerTitle: {
+    color: '#FFFFFF', // Amarelo McDonald's
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  burgerImage: {
+    width: '100%',
+    height: 200,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    padding: 15,
+    backgroundColor: '#FFF',
+    borderBottomWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  input: {
+    flex: 1,
+    height: 45,
+    borderWidth: 1,
+    borderColor: '#CCC',
+    borderRadius: 8,
+    paddingHorizontal: 15,
+    fontSize: 16,
+    backgroundColor: '#FFF',
+  },
+  addButton: {
+    backgroundColor: '#FFC72C',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    borderRadius: 8,
+    marginLeft: 10,
+  },
+  addButtonText: {
+    color: '#333',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  listContainer: {
+    flex: 1,
+    padding: 15,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 10,
+    color: '#333',
+  },
+  ingredientItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFF',
+    padding: 15,
+    borderRadius: 8,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: '#EEE',
+  },
+  ingredientText: {
+    fontSize: 16,
+    color: '#333',
+  },
+  removeText: {
+    color: '#DA291C',
+    fontWeight: 'bold',
+    fontSize: 16,
+  },
+  emptyText: {
+    textAlign: 'center',
+    color: '#999',
+    marginTop: 20,
+    fontStyle: 'italic',
+  },
+  aiContainer: {
+    padding: 20,
+    backgroundColor: '#FFF',
+    borderTopWidth: 1,
+    borderColor: '#EEE',
+    minHeight: 120,
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap : 30,
+  },
+  algorithm_slider : {
+    borderColor : 'black',
+    borderRadius: 15,
+    borderWidth : 0.5,
+    padding     : 20  
+  },
+  predictButton: {
+    backgroundColor: '#DA291C',
+    padding: 15,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  predictButtonText: {
+    color: '#FFF',
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  resultBox: {
+    alignItems: 'center',
+  },
+  resultLabel: {
+    fontSize: 16,
+    color: '#555',
+  },
+  resultValue: {
+    fontSize: 42,
+    fontWeight: '900',
+    color: '#27AE60', // Verde para sucesso
+    marginVertical: 5,
+  },
+  resultSubtext: {
+    fontSize: 14,
+    color: '#777',
+    fontStyle: 'italic',
+  },
+});

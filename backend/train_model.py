@@ -10,7 +10,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.svm import SVC
 
 # script parameters
-DATASET_PATH = "datasets/SP1.csv"                    # the name of the dataset to use
+DATASET_PATH = "datasets/SP1.csv"           # the name of the dataset to use
 TARGET_COLUMN = "FTR"                       # name of the column to predict
 INCLUDED_COLUMNS = []                       # names of the columns included in the training, empty to include everything
 EXCLUDED_COLUMNS = ["Div", "Date", "Time"]  # names of the columns excluded in the training, empty to exclude nothing
@@ -40,13 +40,13 @@ def load_data():
 
 def main():
     X,y = load_data()
-
+    
     # if target is categorical, encode it
     label_encoder = None
     if y.dtype == "object":
         label_encoder = LabelEncoder()
         y = label_encoder.fit_transform(y)
-
+    
     # Identify categorical columns (dtype 'object')
     categorical_cols = X.select_dtypes(include=['object', 'string']).columns
 
@@ -85,6 +85,7 @@ def main():
     print("Actual labels:   ", y_test_labels.values)
     print("Classification Report:\n", classification_report(y_test_labels, y_pred_labels, zero_division=0))
 
-
 if __name__ == '__main__':
     main()
+
+
