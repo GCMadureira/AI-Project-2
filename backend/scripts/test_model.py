@@ -20,7 +20,7 @@ from matplotlib.ticker import FixedLocator, NullLocator, MaxNLocator
 from sklearn.tree import export_graphviz
 import graphviz
 
-DATASET_PATH = os.path.dirname(__file__) + "/../datasets/dados.csv" # the name of the dataset to use
+DATASET_PATH = os.path.dirname(__file__) + "../../datasets/dados.csv" # the name of the dataset to use
 TARGET_COLUMN = "dinheiro_rendido"                                  # name of the column to predict
 INCLUDED_COLUMNS = []                                               # names of the columns included in the training, empty to include everything
 EXCLUDED_COLUMNS = []                                               # names of the columns excluded in the training, empty to exclude nothing
@@ -91,16 +91,15 @@ def visualize(reg, X):
 
         ax.margins(x=0.2)   # increase or decrease as needed
 
-        ax.set_xlabel("Coefficient Value")
-        ax.set_ylabel("Ingredients")
+        ax.set_xlabel("Coeficientes")
+        ax.set_ylabel("Ingredientes")
 
         ax.bar_label(bars, fmt="%.3f", padding=3)
         plt.tight_layout()
         plt.show()
     elif ALGORITHM == "forest":
-        # Plot a single tree from the forest
-        #TREE_NUM = 0
-        #tree = reg.estimators_[TREE_NUM]
+        # plot the first tree from the forest
+        #tree = reg.estimators_[0]
 
         #dot = export_graphviz(
         #    tree,
@@ -119,8 +118,8 @@ def visualize(reg, X):
 
         ax.margins(x=0.2)   # increase or decrease as needed
 
-        ax.set_xlabel("Feature Importance")
-        ax.set_ylabel("Ingredients")
+        ax.set_xlabel("Importância dos Atributos")
+        ax.set_ylabel("Ingredientes")
 
         ax.bar_label(bars, fmt="%.3f", padding=3)
         plt.tight_layout()
@@ -171,17 +170,13 @@ def main():
         label_encoder = LabelEncoder()
         y = label_encoder.fit_transform(y)
     
-    # Identify categorical columns (dtype 'object')
+    # encode the categorical columns as well
     categorical_cols = X.select_dtypes(include=['object', 'string']).columns
-
-    # Encode these columns (using one-hot encoding, which is safe and simple)
     X = pd.get_dummies(X, columns=categorical_cols)
 
     # split data, for the probe mode just use everything for training
-    seed = random.randrange(sys.maxsize)%4294967295
-    print("Seed: " + str(seed))
     if mode == "test":
-        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=TEST_SIZE, random_state=seed)
+        X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=TEST_SIZE, random_state=SPLIT_SEED)
     else:
         X_train = X
         y_train = y

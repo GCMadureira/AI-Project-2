@@ -32,7 +32,23 @@ export default function App() {
   // Simula o pedido ao teu backend em Python
   const handleCalculateProbability = () => {
     if (ingredients.length === 0) return;
-    // Meter aqui chamada ao backend em python whatever happens, é aqui.  
+
+    const alg = algoritmo === 1 ? "linear" : algoritmo === 2 ? "forest" : "gradient";
+    
+    fetch("http://localhost:8000/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ingredientList: ingredients,
+          algoritmo: alg,
+        })
+    })
+    .then((response) => response.json())
+    .then((response) => {
+        const predictedValue = response["predictedValue"];
+
+        console.log("Valor previsto é: " + predictedValue);
+    });
   };
 
   return (
@@ -120,7 +136,7 @@ export default function App() {
               style={[algoritmo === 3 && styles.algorithm_slider]}
               onPress={() => setAlgoritmo(3)}
             >
-                <Text>SVM</Text>
+                <Text>Gradient Boosting</Text>
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.predictButton} 

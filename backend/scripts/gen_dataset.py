@@ -3,9 +3,14 @@ import pandas as pd
 
 import os
 
-def gerar_dataset_hamburguers(n_amostras=1000):
-    ingredientes = ['alface', 'tomate', 'queijo', 'fiambre', 'bacon', 'cebola', 'pickles', 'ketchup', 'mustard']
-    data = np.random.randint(0, 10, size=(n_amostras, len(ingredientes)))
+def gerar_dataset_hamburguers(n_amostras=1000, qtd_max=10):
+    ingredientes = ['alface', 'tomate', 'queijo', 'fiambre', 'bacon', 'cebola', 'pickles', 'ketchup', 'mostarda']
+
+    counts = np.arange(qtd_max + 1)
+    qtd_pesos = 0.65 ** counts
+    probs = qtd_pesos / qtd_pesos.sum()
+
+    data = np.random.choice(counts, size=(n_amostras, len(ingredientes)), p=probs)
     df = pd.DataFrame(data, columns=ingredientes)
 
     pesos = {
@@ -17,7 +22,7 @@ def gerar_dataset_hamburguers(n_amostras=1000):
         'cebola': 0.3,
         'pickles': -1.5,
         'ketchup': 0.2,
-        'mustard': 0.4
+        'mostarda': 0.4
     }
 
     lucro = sum(df[ing] * pesos[ing] for ing in ingredientes)
@@ -28,9 +33,9 @@ def gerar_dataset_hamburguers(n_amostras=1000):
     
     return df
 
-df_hamburguers = gerar_dataset_hamburguers(500)
+df_hamburguers = gerar_dataset_hamburguers(500, 7)
 
 print(df_hamburguers.head())
 print("\nCorrelação com o Dinheiro:")
 print(df_hamburguers.corr()['dinheiro_rendido'].sort_values(ascending=False))
-df_hamburguers.to_csv(os.path.dirname(__file__) + "/../datasets/dados.csv", index=False)
+df_hamburguers.to_csv(os.path.dirname(__file__) + "/../../datasets/dados.csv", index=False)

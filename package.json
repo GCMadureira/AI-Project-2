@@ -8,7 +8,10 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "expo": "expo start",
+    "api": "uvicorn backend.server:app --reload --host 0.0.0.0 --port 8000",
+    "dev": "concurrently -n EXPO,API -c cyan,magenta \"npm run expo\" \"npm run api\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.3",
@@ -39,6 +42,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.1.0",
+    "concurrently": "^9.2.1",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
     "typescript": "~5.9.2"
