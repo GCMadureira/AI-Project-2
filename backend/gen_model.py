@@ -1,6 +1,8 @@
 import numpy as np
 import pandas as pd
 
+import os
+
 def gerar_dataset_hamburguers(n_amostras=1000):
     ingredientes = ['alface', 'tomate', 'queijo', 'fiambre', 'bacon', 'cebola', 'pickles', 'ketchup']
     data = np.random.randint(0, 6, size=(n_amostras, len(ingredientes)))
@@ -30,4 +32,4 @@ df_hamburguers = gerar_dataset_hamburguers(500)
 print(df_hamburguers.head())
 print("\nCorrelação com o Dinheiro:")
 print(df_hamburguers.corr()['dinheiro_rendido'].sort_values(ascending=False))
-df_hamburguers.to_csv("dados.csv", index=False)
+df_hamburguers.to_csv(os.path.dirname(__file__) + "/../datasets/dados.csv", index=False)
