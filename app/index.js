@@ -45,6 +45,7 @@ export default function App() {
     })
     .then((response) => response.json())
     .then((response) => {
+        console.log(response)
         const predictedValue = response["predictedValue"];
 
         console.log("Valor previsto é: " + predictedValue);

@@ -15,7 +15,6 @@ import numpy as np
 import random
 
 import matplotlib.pyplot as plt
-from matplotlib.ticker import FixedLocator, NullLocator, MaxNLocator
 
 from sklearn.tree import export_graphviz
 import graphviz
