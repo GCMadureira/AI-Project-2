@@ -5,6 +5,7 @@ from sklearn.metrics import mean_squared_error, mean_absolute_error,  median_abs
 from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.neighbors import KNeighborsRegressor, NearestNeighbors
 
 from sklearn.inspection import PartialDependenceDisplay
 
@@ -12,6 +13,7 @@ import os
 import random
 import matplotlib.pyplot as plt
 import pandas as pd
+import numpy as np
 
 
 DATASET_PATH = os.path.dirname(__file__) + "/../datasets/dados.csv" # the name of the dataset to use
@@ -51,13 +53,15 @@ def getAlgorithm(algorithm):
         reg = RandomForestRegressor()
     elif algorithm == "gradient":
         reg = GradientBoostingRegressor()
+    elif algorithm == "knn":
+        reg = KNeighborsRegressor(n_neighbors=7, weights="distance") # 7 neighbours gave the best result
     else:
         raise ValueError("Unknown algorithm.")
     
     return reg
 
 # visualizes the decision process by saving a plot image
-def visualize(algorithm, reg, X):
+def visualize(algorithm, reg, X, X_train, y_train, X_test, y_test=None):
     """Saves the visualization of the algorithm's decision process in a result.svg file. The saved details are different for each algorithm.
 
     Parameters
@@ -65,10 +69,17 @@ def visualize(algorithm, reg, X):
     algorithm: the name of the used algorithm
     reg: the algorithm instance
     X: a list of lists with each element being an entry in the used dataset
+    X_train: a subset from the argument above, used for training the model
+    y_train: the list with the result parameter values corresponding to the entries in X_train
+    X_test: the entries used to test the model, should be contained in X_train
+    y_test: optional argument, is the list with the real result parameter values corresponding to X_test, might be unknown
     """
     if algorithm == "linear":
+        coef = pd.Series(reg.coef_.ravel(), index=X.columns)
+        coef = coef.reindex(coef.abs().sort_values().index)
+
         fig, ax = plt.subplots()
-        bars = ax.barh(X.columns, reg.coef_.ravel())
+        bars = ax.barh(coef.index, coef.values)
 
         ax.margins(x=0.2)   # increase or decrease as needed
 
@@ -121,6 +132,73 @@ def visualize(algorithm, reg, X):
         # adjust spacing for easier viewing
         fig.subplots_adjust(left=0.12, wspace=0.25, hspace=0.35)
         fig.text(0.05, 0.5, "Interferência Parcial no Lucro Médio", va="center", rotation="vertical", fontsize=14)
+    
+    elif algorithm == "knn":
+        k = reg.n_neighbors
+
+        # function that creates a graph based on the row received, draws the neighbours and, if possible, the difference between predicted and real value (if this last one exists)
+        def draw_explanation(ax, xq_one_row, yq_true, title):
+            nn = NearestNeighbors(n_neighbors=k).fit(X_train)
+            distances, indices = nn.kneighbors(xq_one_row)
+
+            distances = distances[0] 
+            indices = indices[0]
+
+            y_train_arr = np.asarray(y_train)
+            neighbor_y = y_train_arr[indices] 
+
+            order = np.argsort(distances)
+            distances = distances[order]
+            neighbor_y = neighbor_y[order]
+
+            yq_pred = float(reg.predict(xq_one_row)[0])
+
+            labels = [f"{i+1}\nd={distances[i]:.3f}" for i in range(k)]
+
+            ax.bar(labels, neighbor_y, alpha=0.85)
+            ax.axhline(yq_pred, color="red", linewidth=2, label=f"Pred = {yq_pred:.2f}")
+
+            # if we know the real value, draw it
+            if yq_true is not None:
+                yq_true = float(yq_true)
+                ax.axhline(yq_true, color="black", linestyle="--", linewidth=2, label=f"Real = {yq_true:.2f}")
+                ax.set_title(f"{title} | erro abs = {abs(yq_true - yq_pred):.2f}")
+            else:
+                ax.set_title(title)
+
+            ax.set_xlabel("Vizinho (distância)")
+            ax.set_ylabel("y do vizinho")
+            ax.legend()
+
+        # single entry mode, we do not have the real value (y_true)
+        if y_test is None:
+            fig, ax = plt.subplots(figsize=(12, 4))
+            draw_explanation(ax, X_test, None, f"KNN: {k} vizinhos (probe)")
+            plt.tight_layout()
+
+        # here we do have the reals values, so show the best and worst prediction along with the real values
+        else:
+            y_test_arr = np.asarray(y_test)
+
+            y_pred_all = reg.predict(X_test)
+            errors = np.abs(y_test_arr - y_pred_all)
+
+            best_pos = int(np.argmin(errors))
+            worst_pos = int(np.argmax(errors))
+
+            x_best = X_test.iloc[[best_pos]]
+            y_best = y_test_arr[best_pos]
+
+            x_worst = X_test.iloc[[worst_pos]]
+            y_worst = y_test_arr[worst_pos]
+
+            fig, axes = plt.subplots(nrows=2, ncols=1, figsize=(12, 9))
+
+            # draw both graps in the same image
+            draw_explanation(axes[0], x_best, y_best, f"Melhor previsão (k={k})")
+            draw_explanation(axes[1], x_worst, y_worst, f"Pior previsão (k={k})")
+
+            plt.tight_layout()
 
     plt.savefig("backend/output/result.svg")
 
@@ -169,7 +247,7 @@ def analyse(algorithm, parameterValues):
     predicted_value = reg.predict(probe_encoded)[0]
 
     # save the visualization image for the frontend to display
-    visualize(algorithm, reg, X)
+    visualize(algorithm, reg, X, X, y, probe_encoded)
 
     return predicted_value
 
@@ -226,6 +304,6 @@ def test(algorithm, testSize=0.3, splitSeed=random.randrange(4294967295)):
     rSquared = r2_score(y_test, y_pred)
 
     # save the visualization image for the frontend to display
-    visualize(algorithm, reg, X)
+    visualize(algorithm, reg, X, X_train, y_train, X_test, y_test)
 
     return [meanError, meanSquaredEror, medianError, rSquared, splitSeed]

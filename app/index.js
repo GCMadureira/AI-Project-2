@@ -33,7 +33,7 @@ export default function App() {
   const handleCalculateProbability = () => {
     if (ingredients.length === 0) return;
 
-    const alg = algoritmo === 1 ? "linear" : algoritmo === 2 ? "forest" : "gradient";
+    const alg = algoritmo === 1 ? "linear" : algoritmo === 2 ? "forest" : algoritmo === 3 ? "gradient" : "knn";
     
     fetch("http://localhost:8000/query", {
         method: "POST",
@@ -138,6 +138,12 @@ export default function App() {
               onPress={() => setAlgoritmo(3)}
             >
                 <Text>Gradient Boosting</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[algoritmo === 4 && styles.algorithm_slider]}
+              onPress={() => setAlgoritmo(4)}
+            >
+                <Text>KNN</Text>
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.predictButton} 
