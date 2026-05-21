@@ -1,12 +1,19 @@
 from fastapi import FastAPI
 from pydantic import BaseModel
-
-from backend.models import analyse
 from fastapi.middleware.cors import CORSMiddleware
+from backend.models import analyse, test
+
+import random
 
 class Query(BaseModel):
     ingredientList: list
     algoritmo: str
+
+class Test(BaseModel):
+    algoritmo: str
+    testSize: float | None = None
+    seed: int | None = None
+
 
 app = FastAPI()
 
@@ -21,7 +28,7 @@ MAPPING = {"alface": 0, "tomate": 1, "queijo": 2, "fiambre": 3, "bacon": 4, "ceb
 
 
 @app.post("/query")
-async def root(query: Query):
+async def analyseQuery(query: Query):
     algorithm = query.algoritmo
     ingredients = query.ingredientList
 
@@ -34,3 +41,13 @@ async def root(query: Query):
     predictedValue = analyse(algorithm, parameterValues)
     
     return {"predictedValue": predictedValue}
+
+@app.post("/test")
+async def testModel(testParameters: Test):
+    algorithm = testParameters.algoritmo
+    testSize = testParameters.testSize if testParameters.testSize is not None else 0.3
+    seed = testParameters.seed if testParameters.seed is not None else random.randrange(4294967295)
+
+    result = test(algorithm, testSize, seed)
+    
+    return {"meanError": result[0], "meanSquaredError": result[1], "medianError": result[2], "rSquared": result[3], "seed": result[4]}

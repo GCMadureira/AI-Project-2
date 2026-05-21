@@ -4,16 +4,14 @@ import { View, Text, TextInput, TouchableOpacity, Image, StyleSheet,
 } from 'react-native';
 
 export default function App() {
-  // Estado para guardar as strings (os ingredientes do hambúrguer)
   const [ingredients, setIngredients] = useState([]);
   const [newIngredient, setNewIngredient] = useState('');
-  const [resultMode, setResultMode] = useState(false); // Isto é usado para fazer loading no CSS
+  const [resultMode, setResultMode] = useState(false); 
   const [algoritmo, setAlgoritmo] = useState(1);
   const [imagem, setImagem] = useState(0);
   const [result, setResult] = useState(0);
   const [loading, setLoading] = useState(false);
 
-  // Função para adicionar a string à lista
   const handleAddIngredient = () => {
     if (newIngredient.trim().length > 0) {
       setIngredients([...ingredients, [newIngredient.trim(),1]]);
@@ -42,12 +40,14 @@ export default function App() {
 
     setResultMode(true)
 
-    const algs = ["linear", "forest", "gradient"]
+    const algs = ["linear", "forest", "gradient", "knn"]
     const alg = algs[algoritmo - 1]
     
     fetch("http://localhost:8000/query", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           ingredientList: ingredients,
           algoritmo: alg,
@@ -129,7 +129,7 @@ export default function App() {
         <View style={styles.aiContainer}>
           {loading ? (
             <ActivityIndicator size="large" color="#DA291C" />
-          ) : ( // Adicionar aqui coisas?
+          ) : ( 
             <>
               <TouchableOpacity
                 style={[algoritmo === 1 && styles.algorithm_slider]}
@@ -148,6 +148,12 @@ export default function App() {
                 onPress={() => setAlgoritmo(3)}
               >
                   <Text>Gradient Boosting</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[algoritmo === 4 && styles.algorithm_slider]}
+                onPress={() => setAlgoritmo(4)}
+              >
+                  <Text>KNN</Text>
               </TouchableOpacity>
               <TouchableOpacity 
                 style={styles.predictButton} 
@@ -314,7 +320,7 @@ const styles = StyleSheet.create({
   resultValue: {
     fontSize: 42,
     fontWeight: '900',
-    color: '#27AE60', // Verde para sucesso
+    color: '#27AE60', 
     marginVertical: 5,
   },
   resultSubtext: {
