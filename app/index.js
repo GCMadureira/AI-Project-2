@@ -11,13 +11,32 @@ export default function App() {
   const [imagem, setImagem] = useState(0);
   const [result, setResult] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [ratio, setRatio] = useState(0);
 
   const handleAddIngredient = () => {
-    if (newIngredient.trim().length > 0) {
-      setIngredients([...ingredients, [newIngredient.trim(),1]]);
-      setNewIngredient('');
+    if(resultMode){
+      setResultMode(false)
     }
-  };
+    else{
+      if (newIngredient.trim().length > 0) {
+        const newElem = [newIngredient.trim(),1]
+
+        let flag = false
+        for(let elem of ingredients){
+          if(elem[0] === newElem[0]){
+            elem[1]++
+            flag = true
+          }
+        }
+
+        if(!flag){
+          setIngredients([...ingredients, newElem])
+        }
+
+        setNewIngredient('');
+      }
+    }
+  }
 
   const handleQuantityUpdate = (index, step) => {
     setIngredients(ingredients.map((elemento, indice) => {
@@ -34,7 +53,6 @@ export default function App() {
     setIngredients(updatedIngredients);
   };
 
-  // Simula o pedido ao teu backend em Python
   const handleCalculateProbability = () => {
     if (ingredients.length === 0) return;
 
@@ -55,8 +73,21 @@ export default function App() {
     })
     .then((response) => response.json())
     .then((response) => {
-        setResult(response["predictedValue"])
-        setImagem(require('../backend/output/result.png'))
+      setResult(response["predictedValue"])
+
+      const URL = `data:image/png;base64,${response["grafico"]}`
+
+      setImagem({ uri: URL} )
+
+      Image.getSize(
+        URL,
+        (width, height) => {
+          setRatio(width / height);
+        },
+        (error) => {
+          console.log("Houve um erro a dar parse a uma imagem");
+        }
+      )
     });
   };
 
@@ -82,18 +113,26 @@ export default function App() {
       />
 
       {/* SISTEMA DE ADICIONAR STRINGS */}
-      <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.input}
-          placeholder="Ex: Queijo Cheddar, Bacon, Pickles..."
-          value={newIngredient}
-          onChangeText={setNewIngredient}
-          placeholderTextColor="#999"
-        />
-        <TouchableOpacity style={styles.addButton} onPress={handleAddIngredient}>
-          <Text style={styles.addButtonText}>Adicionar Ingrediente</Text>
-        </TouchableOpacity>
-      </View>
+      {resultMode ? (
+        <View style={[styles.inputContainer,{justifyContent : 'center'}]}>
+          <TouchableOpacity style={[{paddingVertical : 15},styles.addButton]} onPress={handleAddIngredient}>
+            <Text style={styles.addButtonText}>Voltar</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.inputContainer}>
+          <TextInput
+            style={styles.input}
+            placeholder="Ex: Queijo Cheddar, Bacon, Pickles..."
+            value={newIngredient}
+            onChangeText={setNewIngredient}
+            placeholderTextColor="#999"
+          />
+          <TouchableOpacity style={styles.addButton} onPress={handleAddIngredient}>
+            <Text style={styles.addButtonText}>Adicionar Ingrediente</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       
       { !resultMode ? (
       <View style={{ flex: 1 }}>
@@ -166,15 +205,36 @@ export default function App() {
         </View>
       </View> 
       ) : (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 20 }}>
-        {imagem !== 0 && (
-          <Image 
-            source={imagem} 
-            style={{ width: 500, height: 500, resizeMode: 'contain' }} 
-          />
-        )}
+       <View 
+          style={{ flex: 1 }} 
+          onLayout={(e) => setAltura(e.nativeEvent.layout.height)}
+        >
+        <View style={{ 
+              flex: 1, 
+              alignItems: 'center', 
+              justifyContent: 'center', 
+              marginVertical: 20,
+              flexDirection: 'row',
+              gap: 15,
+
+        }}>
+          {imagem !== 0 &&(
+            <Image 
+              source={imagem} 
+              style={{ 
+                height: '100%', 
+                aspectRatio: ratio,
+              }}
+            />
+          )}
+          <View style={{justifyContent:'center', alignItems:'center'}}>
+            <Text>
+              Revenue esperada : {result.toFixed(2) + '\u20AC'}
+            </Text>
+          </View>
+        </View>
       </View>
-      )}
+    )}
     </KeyboardAvoidingView>
   );
 }

@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.models import analyse, test
 
 import random
+import base64
+import os
 
 class Query(BaseModel):
     ingredientList: list
@@ -40,7 +42,16 @@ async def analyseQuery(query: Query):
 
     predictedValue = analyse(algorithm, parameterValues)
     
-    return {"predictedValue": predictedValue}
+    diretorio = os.path.dirname(os.path.abspath(__file__))
+    dir_os = os.path.join(diretorio,"output","result.png")
+
+    with open(dir_os, "rb") as ficheiro:
+        grafico = base64.b64encode(ficheiro.read()).decode('utf-8')
+
+    return {
+            "predictedValue": predictedValue,
+            "grafico": grafico
+            }
 
 @app.post("/test")
 async def testModel(testParameters: Test):
