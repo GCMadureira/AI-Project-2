@@ -7,8 +7,11 @@ export default function App() {
   // Estado para guardar as strings (os ingredientes do hambúrguer)
   const [ingredients, setIngredients] = useState([]);
   const [newIngredient, setNewIngredient] = useState('');
-  const [loading, setLoading] = useState(false); // Isto é usado para fazer loading no CSS
+  const [resultMode, setResultMode] = useState(false); // Isto é usado para fazer loading no CSS
   const [algoritmo, setAlgoritmo] = useState(1);
+  const [imagem, setImagem] = useState(0);
+  const [result, setResult] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   // Função para adicionar a string à lista
   const handleAddIngredient = () => {
@@ -19,8 +22,12 @@ export default function App() {
   };
 
   const handleQuantityUpdate = (index, step) => {
-    const remaining_thingies = ingredients.filter((_,i) => i !== index);
-    setIngredients([...remaining_thingies, [ingredients[index][0], Math.max(ingredients[index][1] + step,1)]]);
+    setIngredients(ingredients.map((elemento, indice) => {
+      if(indice === index){
+        return [elemento[0], Math.max(elemento[1] + step,1)]
+      }
+      return elemento
+    }))
   }
 
   // Função para remover uma string
@@ -33,7 +40,10 @@ export default function App() {
   const handleCalculateProbability = () => {
     if (ingredients.length === 0) return;
 
-    const alg = algoritmo === 1 ? "linear" : algoritmo === 2 ? "forest" : "gradient";
+    setResultMode(true)
+
+    const algs = ["linear", "forest", "gradient"]
+    const alg = algs[algoritmo - 1]
     
     fetch("http://localhost:8000/query", {
         method: "POST",
@@ -45,9 +55,8 @@ export default function App() {
     })
     .then((response) => response.json())
     .then((response) => {
-        const predictedValue = response["predictedValue"];
-
-        console.log("Valor previsto é: " + predictedValue);
+        setResult(response["predictedValue"])
+        setImagem(require('../backend/output/result.png'))
     });
   };
 
@@ -85,68 +94,81 @@ export default function App() {
           <Text style={styles.addButtonText}>Adicionar Ingrediente</Text>
         </TouchableOpacity>
       </View>
+      
+      { !resultMode ? (
+      <View style={{ flex: 1 }}>
+        {/* LISTA DE INGREDIENTES */}
+        <View style={styles.listContainer}>
+          <Text style={styles.listTitle}>Ingredientes:</Text>
+          <FlatList
+            data={ingredients}
+            keyExtractor={(item, index) => index.toString()}
+            renderItem={({ item, index }) => (
+              <View style={styles.ingredientItem}>
+                <View>
+                  <Text style={styles.ingredientText}>{item[0]} - {item[1]}</Text>
+                </View>
+                <View style={{flexDirection : 'row', gap : 10}}>
+                  <TouchableOpacity onPress={() => handleRemoveIngredient(index)}>
+                    <Text style={styles.removeText}>x</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleQuantityUpdate(index, 1)}>
+                    <Text style={styles.removeText}>+</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => handleQuantityUpdate(index, -1)}>
+                    <Text style={styles.removeText}>-</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+            ListEmptyComponent={<Text style={styles.emptyText}>Começa a adicionar ingredientes!</Text>}
+          />
+        </View>
 
-      {/* LISTA DE INGREDIENTES */}
-      <View style={styles.listContainer}>
-        <Text style={styles.listTitle}>Ingredientes:</Text>
-        <FlatList
-          data={ingredients}
-          keyExtractor={(item, index) => index.toString()}
-          renderItem={({ item, index }) => (
-            <View style={styles.ingredientItem}>
-              <View>
-                <Text style={styles.ingredientText}>{item[0]} - {item[1]}</Text>
-              </View>
-              <View style={{flexDirection : 'row', gap : 10}}>
-                <TouchableOpacity onPress={() => handleRemoveIngredient(index)}>
-                  <Text style={styles.removeText}>x</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => handleQuantityUpdate(index, 1)}>
-                  <Text style={styles.removeText}>+</Text>
-                </TouchableOpacity>
-                <TouchableOpacity onPress={() => handleQuantityUpdate(index, -1)}>
-                  <Text style={styles.removeText}>-</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+        {/* ÁREA DO MODELO PREDITIVO DE IA */}
+        <View style={styles.aiContainer}>
+          {loading ? (
+            <ActivityIndicator size="large" color="#DA291C" />
+          ) : ( // Adicionar aqui coisas?
+            <>
+              <TouchableOpacity
+                style={[algoritmo === 1 && styles.algorithm_slider]}
+                onPress={() => setAlgoritmo(1)}
+              >
+                  <Text>Regressão Linear</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[algoritmo === 2 && styles.algorithm_slider]}
+                onPress={() => setAlgoritmo(2)}
+              >
+                  <Text>Random Forest</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[algoritmo === 3 && styles.algorithm_slider]}
+                onPress={() => setAlgoritmo(3)}
+              >
+                  <Text>Gradient Boosting</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.predictButton} 
+                onPress={handleCalculateProbability}
+              >
+                <Text style={styles.predictButtonText}>Calcular Revenue Esperada</Text>
+              </TouchableOpacity>
+            </>
           )}
-          ListEmptyComponent={<Text style={styles.emptyText}>Começa a adicionar ingredientes!</Text>}
-        />
-      </View>
-
-      {/* ÁREA DO MODELO PREDITIVO DE IA */}
-      <View style={styles.aiContainer}>
-        {loading ? (
-          <ActivityIndicator size="large" color="#DA291C" />
-        ) : ( // Adicionar aqui coisas?
-          <>
-            <TouchableOpacity
-              style={[algoritmo === 1 && styles.algorithm_slider]}
-              onPress={() => setAlgoritmo(1)}
-            >
-                <Text>Regressão Linear</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[algoritmo === 2 && styles.algorithm_slider]}
-              onPress={() => setAlgoritmo(2)}
-            >
-                <Text>Random Forest</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[algoritmo === 3 && styles.algorithm_slider]}
-              onPress={() => setAlgoritmo(3)}
-            >
-                <Text>Gradient Boosting</Text>
-            </TouchableOpacity>
-            <TouchableOpacity 
-              style={styles.predictButton} 
-              onPress={handleCalculateProbability}
-            >
-              <Text style={styles.predictButtonText}>Calcular Revenue Esperada</Text>
-            </TouchableOpacity>
-          </>
+        </View>
+      </View> 
+      ) : (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', marginTop: 20 }}>
+        {imagem !== 0 && (
+          <Image 
+            source={imagem} 
+            style={{ width: 500, height: 500, resizeMode: 'contain' }} 
+          />
         )}
       </View>
+      )}
     </KeyboardAvoidingView>
   );
 }

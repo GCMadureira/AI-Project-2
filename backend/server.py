@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from backend.models import analyse
+from fastapi.middleware.cors import CORSMiddleware
 
 class Query(BaseModel):
     ingredientList: list
@@ -9,6 +10,12 @@ class Query(BaseModel):
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 MAPPING = {"alface": 0, "tomate": 1, "queijo": 2, "fiambre": 3, "bacon": 4, "cebola": 5, "pickles": 6, "ketchup": 7, "mustard": 8}
 

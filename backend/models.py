@@ -9,6 +9,7 @@ from sklearn.inspection import PartialDependenceDisplay
 
 import os
 import matplotlib.pyplot as plt
+import cairosvg
 
 
 DATASET_PATH = os.path.dirname(__file__) + "/../datasets/dados.csv" # the name of the dataset to use
@@ -139,5 +140,7 @@ def analyse(algorithm, parameterValues):
 
     # save the visualization image for the frontend to display
     visualize(algorithm, reg, X)
+
+    cairosvg.svg2png(url="backend/output/result.svg", write_to="backend/output/result.png")
 
     return predicted_value
