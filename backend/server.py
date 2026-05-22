@@ -60,5 +60,11 @@ async def testModel(testParameters: Test):
     seed = testParameters.seed if testParameters.seed is not None else random.randrange(4294967295)
 
     result = test(algorithm, testSize, seed)
+
+    diretorio = os.path.dirname(os.path.abspath(__file__))
+    dir_os = os.path.join(diretorio,"output","result.png")
+
+    with open(dir_os, "rb") as ficheiro:
+        grafico = base64.b64encode(ficheiro.read()).decode('utf-8')
     
-    return {"meanError": result[0], "meanSquaredError": result[1], "medianError": result[2], "rSquared": result[3], "seed": result[4]}
+    return {"meanError": result[0], "meanSquaredError": result[1], "medianError": result[2], "rSquared": result[3], "seed": result[4], "grafico": grafico}

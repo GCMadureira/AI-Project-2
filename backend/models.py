@@ -157,24 +157,24 @@ def visualize(algorithm, reg, X, X_train, y_train, X_test, y_test=None):
             labels = [f"{i+1}\nd={distances[i]:.3f}" for i in range(k)]
 
             ax.bar(labels, neighbor_y, alpha=0.85)
-            ax.axhline(yq_pred, color="red", linewidth=2, label=f"Pred = {yq_pred:.2f}")
+            ax.axhline(yq_pred, color="red", linewidth=2, label=f"Pred = {yq_pred:.2f}€")
 
             # if we know the real value, draw it
             if yq_true is not None:
                 yq_true = float(yq_true)
                 ax.axhline(yq_true, color="black", linestyle="--", linewidth=2, label=f"Real = {yq_true:.2f}")
-                ax.set_title(f"{title} | erro abs = {abs(yq_true - yq_pred):.2f}")
+                ax.set_title(f"{title} | Erro Absoluto = {abs(yq_true - yq_pred):.2f}")
             else:
                 ax.set_title(title)
 
             ax.set_xlabel("Vizinho (distância)")
-            ax.set_ylabel("y do vizinho")
+            ax.set_ylabel("y do vizinho (€)")
             ax.legend()
 
         # single entry mode, we do not have the real value (y_true)
         if y_test is None:
             fig, ax = plt.subplots(figsize=(12, 4))
-            draw_explanation(ax, X_test, None, f"KNN: {k} vizinhos (probe)")
+            draw_explanation(ax, X_test, None, f"KNN: {k} vizinhos")
             plt.tight_layout()
 
         # here we do have the reals values, so show the best and worst prediction along with the real values
@@ -285,6 +285,8 @@ def test(algorithm, testSize=0.3, splitSeed=random.randrange(4294967295)):
     X = pd.get_dummies(X, columns=categorical_cols)
 
     # split data
+    splitSeed = splitSeed%4294967295
+    testSize = min(max(testSize, 0.0), 0.9)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=testSize, random_state=splitSeed)
 
     # select the algorithm
@@ -308,5 +310,7 @@ def test(algorithm, testSize=0.3, splitSeed=random.randrange(4294967295)):
 
     # save the visualization image for the frontend to display
     visualize(algorithm, reg, X, X_train, y_train, X_test, y_test)
+
+    cairosvg.svg2png(url="backend/output/result.svg", write_to="backend/output/result.png")
 
     return [meanError, meanSquaredEror, medianError, rSquared, splitSeed]
